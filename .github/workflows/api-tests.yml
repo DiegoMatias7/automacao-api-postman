@@ -1,0 +1,45 @@
+name: ServeRest - API Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    name: Run API Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install Postman CLI
+        run: npm install -g @postman/cli
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Run API Tests
+        run: |
+          postman collection run collections/ServeRest-Automacao-API.postman_collection.json \
+            -e environments/ServeRest-QA.postman_environment.json \
+            --reporters cli,junit,json \
+            --reporter-junit-export reports/junit-results.xml \
+            --reporter-json-export reports/results.json \
+            --delay-request 700
+
+      - name: Upload test report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-results
+          path: reports/
+          retention-days: 30
